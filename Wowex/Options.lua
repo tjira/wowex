@@ -8,6 +8,23 @@ end
 
 ns.commands[""] = ns.OpenOptions
 
+StaticPopupDialogs["WOWEX_RESET"] = {
+    text = "Reset all Wowex settings to their defaults? This will reload your UI.",
+    button1 = YES,
+    button2 =  NO,
+
+    timeout = 0,
+
+    whileDead =    true,
+    hideOnEscape = true,
+
+    OnAccept = function()
+        WowexDB = nil
+
+        ReloadUI()
+    end,
+}
+
 local function CreateBuilder(panel)
     local ui = {}
 
@@ -82,7 +99,9 @@ local function CreateBuilder(panel)
 end
 
 ns.OnLoad(function()
-    category = Settings.RegisterVerticalLayoutCategory("Wowex")
+    local layout
+
+    category, layout = Settings.RegisterVerticalLayoutCategory("Wowex")
 
     for _, option in ipairs(ns.options) do
         local setting = Settings.RegisterAddOnSetting(category, "Wowex_" .. option.key, option.key, WowexDB, "boolean", option.name, option.default)
@@ -93,6 +112,10 @@ ns.OnLoad(function()
 
         Settings.CreateCheckbox(category, setting, option.tooltip)
     end
+
+    layout:AddInitializer(CreateSettingsButtonInitializer("Reset all settings", "Reset", function()
+        StaticPopup_Show("WOWEX_RESET")
+    end, "Reset every Wowex setting, including the Mage page and minimap button position, to its default.", true))
 
     Settings.RegisterAddOnCategory(category)
 

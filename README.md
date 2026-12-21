@@ -54,4 +54,4 @@ To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, an
 
 ## Options
 
-Open the options with `/wx`, by clicking the minimap button, or via Esc > Options > AddOns > Wowex. You can turn auto repair, auto sell junk and the minimap button on or off. Mages also get a **Mage** sub-page to configure portal requests: the alert, auto whisper, auto invite, the whisper message and the keywords. Drag the minimap button to move it around the minimap.
+Open the options with `/wx`, by clicking the minimap button, or via Esc > Options > AddOns > Wowex. You can turn auto repair, auto sell junk and the minimap button on or off. Mages also get a **Mage** sub-page to configure portal requests: the alert, auto whisper, auto invite, the whisper message and the keywords. Drag the minimap button to move it around the minimap. The **Reset all settings** button at the bottom of the main page resets everything in Wowex (all options, the Mage page and the minimap button position) to the defaults and reloads the UI.
