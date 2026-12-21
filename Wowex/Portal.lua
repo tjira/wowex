@@ -16,7 +16,7 @@ ns.defaults.portalSolo    =  true
 
 ns.defaults.portalMessage  = "Hi! I can make you a portal for 1g, sending you an invite."
 ns.defaults.portalKeywords =                                                "port,portal"
-ns.defaults.portalIgnore   =                               "water,food,table,wts,service"
+ns.defaults.portalIgnore   =                       "water,food,table,wts,service,dalaran"
 ns.defaults.portalRequire  =                             "wtb,lf,lfm,need,anyone,someone"
 
 ns.AddPanel("Mage", function(ui)
