@@ -30,3 +30,4 @@ After editing `.lua` files, type `/reload` in game. Restart the game if you add 
 ## Commands
 
 - `/wx way <x> <y>` - place a pin on the map at the given coordinates in your current zone, e.g. `/wx way 45.2 67.8`
+- `/wx way clear` - remove the pin

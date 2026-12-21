@@ -16,16 +16,32 @@ local function SetWaypoint(x, y)
     Print(string.format("Pin placed at %.1f, %.1f.", x, y))
 end
 
+local function ClearWaypoint()
+    C_Map.ClearUserWaypoint()
+
+    Print("Pin removed.")
+end
+
 SLASH_WOWEX1 = "/wx"
 
 SlashCmdList["WOWEX"] = function(msg)
-    local x, y = msg:match("^way%s+([%d%.]+)[%s,]+([%d%.]+)%s*$")
+    local cmd, rest = msg:lower():match("^(%S*)%s*(.-)%s*$")
 
-    x, y = tonumber(x), tonumber(y)
+    if cmd == "way" then
+        if rest == "clear" then
+            ClearWaypoint()
+        else
+            local x, y = rest:match("^([%d.]+)[%s,]+([%d.]+)$")
 
-    if x and y then
-        SetWaypoint(x, y)
+            x, y = tonumber(x), tonumber(y)
+
+            if x and y then
+                SetWaypoint(x, y)
+            else
+                Print("Usage: /wx way <x> <y>, for example /wx way 45.2 67.8, or /wx way clear")
+            end
+        end
     else
-        Print("Usage: /wx way <x> <y>, for example /wx way 45.2 67.8")
+        Print("Commands: /wx way")
     end
 end
