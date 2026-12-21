@@ -9,6 +9,8 @@ local COOLDOWN = 60
 ns.defaults.portalAlert   =  true
 ns.defaults.portalWhisper = false
 ns.defaults.portalInvite  = false
+ns.defaults.portalReply   =  true
+ns.defaults.portalSolo    =  true
 
 ns.defaults.portalMessage  = "Hi! I can make you a portal for 1g, sending you an invite."
 ns.defaults.portalKeywords =                                                "port,portal"
@@ -22,16 +24,35 @@ ns.AddPanel("Mage", function(ui)
     ui.Checkbox("portalAlert",   "Alert me when someone asks for a portal")
     ui.Checkbox("portalWhisper", "Auto whisper the message below"         )
     ui.Checkbox("portalInvite",  "Auto invite"                            )
+    ui.Checkbox("portalReply",   "Press Enter to whisper the requester"   )
 
     ui.TextBox("portalMessage",  "Whisper message")
 
     ui.Section("Matching")
+
+    ui.Checkbox("portalSolo", "Ignore requests while I'm in a group")
 
     ui.TextBox("portalKeywords", "Keywords (comma separated)"                  )
     ui.TextBox("portalIgnore",   "Ignore messages containing (comma separated)")
 end)
 
 local lastSeen = {}
+
+local function SetReplyTarget(sender)
+    local editBox = DEFAULT_CHAT_FRAME.editBox
+
+    if editBox and not editBox:IsShown() then
+        editBox:SetAttribute("chatType", "WHISPER")
+
+        editBox:SetAttribute("tellTarget", sender)
+    end
+
+    local SetLastTellTarget = ChatEdit_SetLastTellTarget or (ChatFrameUtil and ChatFrameUtil.SetLastTellTarget)
+
+    if SetLastTellTarget then
+        SetLastTellTarget(sender, "WHISPER")
+    end
+end
 
 local function ContainsAny(text, list)
     for word in list:gmatch("[^,]+") do
@@ -69,11 +90,23 @@ frame:SetScript("OnEvent", function(self, event, text, sender)
         return
     end
 
+    if WowexDB.portalSolo and IsInGroup() then
+        return
+    end
+
     if lastSeen[sender] and GetTime() - lastSeen[sender] < COOLDOWN then
         return
     end
 
     lastSeen[sender] = GetTime()
+
+    if WowexDB.portalInvite then
+        C_PartyInfo.InviteUnit(sender)
+    end
+
+    if WowexDB.portalReply then
+        SetReplyTarget(sender)
+    end
 
     if WowexDB.portalAlert then
         PlaySound(SOUNDKIT.RAID_WARNING, "Master")
@@ -89,9 +122,5 @@ frame:SetScript("OnEvent", function(self, event, text, sender)
         local SendChat = C_ChatInfo.SendChatMessage or SendChatMessage
 
         SendChat(WowexDB.portalMessage, "WHISPER", nil, sender)
-    end
-
-    if WowexDB.portalInvite then
-        C_PartyInfo.InviteUnit(sender)
     end
 end)
