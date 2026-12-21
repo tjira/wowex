@@ -1,0 +1,7 @@
+## Interface: 16001, 11507, 50500, 120000
+## Title: Wowex
+## Notes: A collection of quality of life features.
+## Author: Tomas Jira
+## Version: 1.0
+
+Wowex.lua
