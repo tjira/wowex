@@ -6,6 +6,8 @@ end
 
 local COOLDOWN = 60
 
+local DISPLAY_TIME = 120
+
 ns.defaults.portalAlert   =  true
 ns.defaults.portalWhisper = false
 ns.defaults.portalInvite  = false
@@ -15,6 +17,7 @@ ns.defaults.portalSolo    =  true
 ns.defaults.portalMessage  = "Hi! I can make you a portal for 1g, sending you an invite."
 ns.defaults.portalKeywords =                                                "port,portal"
 ns.defaults.portalIgnore   =                               "water,food,table,wts,service"
+ns.defaults.portalRequire  =                             "wtb,lf,lfm,need,anyone,someone"
 
 ns.AddPanel("Mage", function(ui)
     ui.Header("Mage")
@@ -33,10 +36,51 @@ ns.AddPanel("Mage", function(ui)
     ui.Checkbox("portalSolo", "Ignore requests while I'm in a group")
 
     ui.TextBox("portalKeywords", "Keywords (comma separated)"                  )
+    ui.TextBox("portalRequire",  "And also one of (comma separated)"           )
     ui.TextBox("portalIgnore",   "Ignore messages containing (comma separated)")
 end)
 
 local lastSeen = {}
+
+local display = CreateFrame("Button", nil, UIParent)
+
+display:SetPoint("TOP", 0, -120)
+
+display:SetFrameStrata("HIGH")
+
+display:Hide()
+
+local background = display:CreateTexture(nil, "BACKGROUND")
+
+background:SetAllPoints()
+
+background:SetColorTexture(0, 0, 0, 0.6)
+
+local displayText = display:CreateFontString(nil, "ARTWORK", "GameFontHighlightLarge")
+
+displayText:SetPoint("CENTER")
+
+displayText:SetWidth(600)
+
+display:SetScript("OnClick", display.Hide)
+
+local function ShowRequest(name, text)
+    displayText:SetText(name .. ": " .. text)
+
+    display:SetSize(620, displayText:GetStringHeight() + 20)
+
+    display:Show()
+
+    local shownAt = GetTime()
+
+    display.shownAt = shownAt
+
+    C_Timer.After(DISPLAY_TIME, function()
+        if display.shownAt == shownAt then
+            display:Hide()
+        end
+    end)
+end
 
 local function SetReplyTarget(sender)
     local GetLastActiveWindow = ChatEdit_GetLastActiveWindow or (ChatFrameUtil and ChatFrameUtil.GetLastActiveWindow)
@@ -78,7 +122,7 @@ end
 local function IsPortalRequest(text)
     text = text:lower()
 
-    return ContainsAny(text, WowexDB.portalKeywords) and not ContainsAny(text, WowexDB.portalIgnore)
+    return ContainsAny(text, WowexDB.portalKeywords) and ContainsAny(text, WowexDB.portalRequire) and not ContainsAny(text, WowexDB.portalIgnore)
 end
 
 local frame = CreateFrame("Frame")
@@ -123,6 +167,8 @@ frame:SetScript("OnEvent", function(self, event, text, sender)
         FlashClientIcon()
 
         RaidNotice_AddMessage(RaidWarningFrame, "Portal request from " .. name, ChatTypeInfo["RAID_WARNING"])
+
+        ShowRequest(name, text)
 
         ns.Print("Portal request from " .. name .. ": " .. text)
     end
