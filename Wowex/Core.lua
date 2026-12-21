@@ -5,6 +5,8 @@ ns.commands = {}
 
 ns.options = {}
 
+ns.panels = {}
+
 local loaders = {}
 
 function ns.Print(msg)
@@ -19,6 +21,10 @@ function ns.AddOption(key, default, name, tooltip, onChange)
     ns.defaults[key] = default
 
     table.insert(ns.options, { key = key, default = default, name = name, tooltip = tooltip, onChange = onChange })
+end
+
+function ns.AddPanel(name, build)
+    table.insert(ns.panels, { name = name, build = build })
 end
 
 local frame = CreateFrame("Frame")
