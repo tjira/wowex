@@ -27,8 +27,21 @@ cmd /c mklink /J "<WoW folder>\Interface\AddOns\Wowex" "$PWD\Wowex"
 
 After editing `.lua` files, type `/reload` in game. Restart the game if you add new files or change the `.toc`.
 
+## Code structure
+
+Files load in the order listed in `Wowex.toc`:
+
+- `Core.lua` - shared helpers: `ns.Print`, `ns.OnLoad` (run code once `WowexDB` is ready), `ns.AddOption` (add a checkbox to the options panel with its saved default) and the `/wx` command dispatcher (`ns.commands`)
+- `Options.lua` - builds the options panel from the options added with `ns.AddOption`
+- `Vendor.lua` - auto repair and auto sell junk
+- `Way.lua` - `/wx way` map pins
+- `Minimap.lua` - the minimap button
+
+To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, and use the helpers above.
+
 ## Commands
 
+- `/wx` - open the options
 - `/wx way <x> <y>` - place a pin on the map at the given coordinates in your current zone, e.g. `/wx way 45.2 67.8`
 - `/wx way clear` - remove the pin
 
@@ -36,3 +49,7 @@ After editing `.lua` files, type `/reload` in game. Restart the game if you add 
 
 - **Auto repair** - when you open a vendor that can repair, all your gear is repaired (if you have enough money)
 - **Auto sell junk** - when you open a vendor, all grey (poor quality) items in your bags are sold
+
+## Options
+
+Open the options with `/wx`, by clicking the minimap button, or via Esc > Options > AddOns > Wowex. You can turn auto repair, auto sell junk and the minimap button on or off. Drag the minimap button to move it around the minimap.
