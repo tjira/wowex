@@ -39,12 +39,21 @@ end)
 local lastSeen = {}
 
 local function SetReplyTarget(sender)
-    local editBox = DEFAULT_CHAT_FRAME.editBox
+    local GetLastActiveWindow = ChatEdit_GetLastActiveWindow or (ChatFrameUtil and ChatFrameUtil.GetLastActiveWindow)
 
-    if editBox and not editBox:IsShown() then
-        editBox:SetAttribute("chatType", "WHISPER")
+    local editBox = GetLastActiveWindow and GetLastActiveWindow() or DEFAULT_CHAT_FRAME.editBox
+
+    if editBox and not editBox:HasFocus() then
+        editBox:SetAttribute("chatType",   "WHISPER")
+        editBox:SetAttribute("stickyType", "WHISPER")
 
         editBox:SetAttribute("tellTarget", sender)
+
+        if editBox.UpdateHeader then
+            editBox:UpdateHeader()
+        elseif ChatEdit_UpdateHeader then
+            ChatEdit_UpdateHeader(editBox)
+        end
     end
 
     local SetLastTellTarget = ChatEdit_SetLastTellTarget or (ChatFrameUtil and ChatFrameUtil.SetLastTellTarget)
