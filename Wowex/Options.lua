@@ -19,6 +19,20 @@ StaticPopupDialogs["WOWEX_RESET"] = {
     hideOnEscape = true,
 
     OnAccept = function()
+        if InCombatLockdown() then
+            ns.Print("You can't reset settings during combat.")
+
+            return
+        end
+
+        for _, option in ipairs(ns.options) do
+            if option.onChange then
+                WowexDB[option.key] = option.default
+
+                option.onChange(option.default)
+            end
+        end
+
         WowexDB = nil
 
         ReloadUI()
