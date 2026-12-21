@@ -31,3 +31,8 @@ After editing `.lua` files, type `/reload` in game. Restart the game if you add 
 
 - `/wx way <x> <y>` - place a pin on the map at the given coordinates in your current zone, e.g. `/wx way 45.2 67.8`
 - `/wx way clear` - remove the pin
+
+## Automatic features
+
+- **Auto repair** - when you open a vendor that can repair, all your gear is repaired (if you have enough money)
+- **Auto sell junk** - when you open a vendor, all grey (poor quality) items in your bags are sold
