@@ -11,7 +11,7 @@ ns.defaults.portalWhisper = false
 ns.defaults.portalInvite  = false
 
 ns.defaults.portalMessage  = "Hi! I can make you a portal for 1g, sending you an invite."
-ns.defaults.portalKeywords =         "wtb portal,lf portal,need portal,portal to,lf mage"
+ns.defaults.portalKeywords =                 "wtb portal,lf portal,need portal,portal to"
 
 ns.AddPanel("Mage", function(ui)
     ui.Header("Portal requests")
