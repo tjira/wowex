@@ -11,33 +11,44 @@ ns.defaults.portalWhisper = false
 ns.defaults.portalInvite  = false
 
 ns.defaults.portalMessage  = "Hi! I can make you a portal for 1g, sending you an invite."
-ns.defaults.portalKeywords =                 "wtb portal,lf portal,need portal,portal to"
+ns.defaults.portalKeywords =                                                "port,portal"
+ns.defaults.portalIgnore   =                               "water,food,table,wts,service"
 
 ns.AddPanel("Mage", function(ui)
-    ui.Header("Portal requests")
+    ui.Header("Mage")
+
+    ui.Section("Portal requests")
 
     ui.Checkbox("portalAlert",   "Alert me when someone asks for a portal")
     ui.Checkbox("portalWhisper", "Auto whisper the message below"         )
     ui.Checkbox("portalInvite",  "Auto invite"                            )
 
-    ui.TextBox("portalMessage",  "Whisper message"           )
-    ui.TextBox("portalKeywords", "Keywords (comma separated)")
+    ui.TextBox("portalMessage",  "Whisper message")
+
+    ui.Section("Matching")
+
+    ui.TextBox("portalKeywords", "Keywords (comma separated)"                  )
+    ui.TextBox("portalIgnore",   "Ignore messages containing (comma separated)")
 end)
 
 local lastSeen = {}
 
-local function IsPortalRequest(text)
-    text = text:lower()
+local function ContainsAny(text, list)
+    for word in list:gmatch("[^,]+") do
+        word = strtrim(word):lower():gsub("%p", "%%%0")
 
-    for keyword in WowexDB.portalKeywords:gmatch("[^,]+") do
-        keyword = strtrim(keyword):lower()
-
-        if keyword ~= "" and text:find(keyword, 1, true) then
+        if word ~= "" and text:find("%f[%w]" .. word .. "%f[%W]") then
             return true
         end
     end
 
     return false
+end
+
+local function IsPortalRequest(text)
+    text = text:lower()
+
+    return ContainsAny(text, WowexDB.portalKeywords) and not ContainsAny(text, WowexDB.portalIgnore)
 end
 
 local frame = CreateFrame("Frame")

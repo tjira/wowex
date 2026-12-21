@@ -28,6 +28,8 @@ StaticPopupDialogs["WOWEX_RESET"] = {
 local function CreateBuilder(panel)
     local ui = {}
 
+    panel:Hide()
+
     local y = -16
 
     function ui.Header(text)
@@ -40,7 +42,17 @@ local function CreateBuilder(panel)
         y = y - 32
     end
 
-    function ui.Checkbox(key, label)
+    function ui.Section(text)
+        local section = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+
+        section:SetPoint("TOPLEFT", 16, y - 8)
+
+        section:SetText(text)
+
+        y = y - 30
+    end
+
+    function ui.Checkbox(key, label, tooltip, onChange)
         local checkbox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
 
         checkbox:SetPoint("TOPLEFT", 16, y)
@@ -51,7 +63,23 @@ local function CreateBuilder(panel)
 
         checkbox:SetScript("OnClick", function(self)
             WowexDB[key] = self:GetChecked()
+
+            if onChange then
+                onChange(WowexDB[key])
+            end
         end)
+
+        if tooltip then
+            checkbox:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+
+                GameTooltip:SetText(tooltip, 1, 1, 1, 1, true)
+
+                GameTooltip:Show()
+            end)
+
+            checkbox:SetScript("OnLeave", GameTooltip_Hide)
+        end
 
         local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 
@@ -95,27 +123,45 @@ local function CreateBuilder(panel)
         y = y - 52
     end
 
+    function ui.Button(label, onClick)
+        local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+
+        button:SetPoint("TOPLEFT", 20, y - 8)
+
+        button:SetSize(160, 22)
+
+        button:SetText(label)
+
+        button:SetScript("OnClick", onClick)
+
+        y = y - 40
+    end
+
     return ui
 end
 
 ns.OnLoad(function()
-    local layout
+    local main = CreateFrame("Frame")
 
-    category, layout = Settings.RegisterVerticalLayoutCategory("Wowex")
+    local ui = CreateBuilder(main)
+
+    ui.Header("Wowex")
 
     for _, option in ipairs(ns.options) do
-        local setting = Settings.RegisterAddOnSetting(category, "Wowex_" .. option.key, option.key, WowexDB, "boolean", option.name, option.default)
-
-        if option.onChange then
-            setting:SetValueChangedCallback(option.onChange)
+        if option.section then
+            ui.Section(option.section)
+        else
+            ui.Checkbox(option.key, option.name, option.tooltip, option.onChange)
         end
-
-        Settings.CreateCheckbox(category, setting, option.tooltip)
     end
 
-    layout:AddInitializer(CreateSettingsButtonInitializer("Reset all settings", "Reset", function()
+    ui.Section("Reset")
+
+    ui.Button("Reset all settings", function()
         StaticPopup_Show("WOWEX_RESET")
-    end, "Reset every Wowex setting, including the Mage page and minimap button position, to its default.", true))
+    end)
+
+    category = Settings.RegisterCanvasLayoutCategory(main, "Wowex")
 
     Settings.RegisterAddOnCategory(category)
 

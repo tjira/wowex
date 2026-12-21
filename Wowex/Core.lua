@@ -23,6 +23,10 @@ function ns.AddOption(key, default, name, tooltip, onChange)
     table.insert(ns.options, { key = key, default = default, name = name, tooltip = tooltip, onChange = onChange })
 end
 
+function ns.AddSection(title)
+    table.insert(ns.options, { section = title })
+end
+
 function ns.AddPanel(name, build)
     table.insert(ns.panels, { name = name, build = build })
 end

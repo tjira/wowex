@@ -8,6 +8,7 @@
 Core.lua
 Options.lua
 Vendor.lua
-Way.lua
+Nameplates.lua
 Minimap.lua
+Way.lua
 Portal.lua

@@ -31,14 +31,15 @@ After editing `.lua` files, type `/reload` in game. Restart the game if you add 
 
 Files load in the order listed in `Wowex.toc`:
 
-- `Core.lua` - shared helpers: `ns.Print`, `ns.OnLoad` (run code once `WowexDB` is ready), `ns.AddOption` (add a checkbox to the main options page with its saved default), `ns.AddPanel` (add a custom options sub-page with checkboxes and text boxes) and the `/wx` command dispatcher (`ns.commands`)
+- `Core.lua` - shared helpers: `ns.Print`, `ns.OnLoad` (run code once `WowexDB` is ready), `ns.AddOption` (add a checkbox to the main options page with its saved default), `ns.AddSection` (start a titled section on the main options page), `ns.AddPanel` (add a custom options sub-page with checkboxes and text boxes) and the `/wx` command dispatcher (`ns.commands`)
 - `Options.lua` - builds the options pages from `ns.AddOption` and `ns.AddPanel`
 - `Vendor.lua` - auto repair and auto sell junk
 - `Way.lua` - `/wx way` map pins
 - `Minimap.lua` - the minimap button
+- `Nameplates.lua` - hide friendly pet, guardian and totem nameplates
 - `Portal.lua` - portal request alerts for mages
 
-To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, and use the helpers above.
+To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, and use the helpers above. Sections and options appear on the main options page in the order of the files in `Wowex.toc`.
 
 ## Commands
 
@@ -50,8 +51,9 @@ To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, an
 
 - **Auto repair** - when you open a vendor that can repair, all your gear is repaired (if you have enough money)
 - **Auto sell junk** - when you open a vendor, all grey (poor quality) items in your bags are sold
-- **Portal requests** (mages only) - when someone writes a portal keyword (e.g. "WTB portal") in a public channel, /say, /yell or a whisper, you get a sound and an on-screen alert; optionally auto whisper them a custom message and auto invite them (at most once per person per minute)
+- **Hide friendly pet, guardian and totem nameplates** (separate checkboxes, off by default) - hides the names and nameplates of friendly pets (e.g. hunter pets and warlock demons), guardians (e.g. an Infernal) and totems; unticking restores the game's defaults
+- **Portal requests** (mages only) - when someone writes a portal keyword (e.g. "WTB portal") in a public channel, /say, /yell or a whisper, you get a sound and an on-screen alert (messages containing an ignored word, e.g. "water", "WTS" or "service", are skipped); optionally auto whisper them a custom message and auto invite them (at most once per person per minute)
 
 ## Options
 
-Open the options with `/wx`, by clicking the minimap button, or via Esc > Options > AddOns > Wowex. You can turn auto repair, auto sell junk and the minimap button on or off. Mages also get a **Mage** sub-page to configure portal requests: the alert, auto whisper, auto invite, the whisper message and the keywords. Drag the minimap button to move it around the minimap. The **Reset all settings** button at the bottom of the main page resets everything in Wowex (all options, the Mage page and the minimap button position) to the defaults and reloads the UI.
+Open the options with `/wx`, by clicking the minimap button, or via Esc > Options > AddOns > Wowex. You can turn auto repair, auto sell junk, hiding friendly pet, guardian and totem nameplates and the minimap button on or off. Mages also get a **Mage** sub-page to configure portal requests: the alert, auto whisper, auto invite, the whisper message, the keywords and the words to ignore. Drag the minimap button to move it around the minimap. The **Reset all settings** button at the bottom of the main page resets everything in Wowex (all options, the Mage page and the minimap button position) to the defaults and reloads the UI.
