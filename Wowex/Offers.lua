@@ -7,9 +7,20 @@ local BUTTON_HEIGHT =  24
 
 local ORDER = { "portal", "tailoring", "enchanting", "tailoringEnchanting", "fieryWeapon" }
 
+local CITY_MAPS = {
+    [1453] = true,
+    [1454] = true,
+    [1455] = true,
+    [1456] = true,
+    [1457] = true,
+    [1458] = true,
+}
+
 local offers = {}
 
 local bar
+
+ns.defaults.offerCitiesOnly = true
 
 local function FindChannel(wanted)
     wanted = strtrim(wanted):lower()
@@ -136,6 +147,26 @@ local function CreateOfferButton(offer)
     offer.button = button
 end
 
+local function IsInCity()
+    if IsInInstance() then
+        return false
+    end
+
+    local mapID = C_Map.GetBestMapForUnit("player")
+
+    while mapID and mapID > 0 do
+        if CITY_MAPS[mapID] or (C_Map.IsCityMap and C_Map.IsCityMap(mapID)) then
+            return true
+        end
+
+        local info = C_Map.GetMapInfo(mapID)
+
+        mapID = info and info.parentMapID
+    end
+
+    return false
+end
+
 local function UpdateBar()
     local count = 0
 
@@ -155,7 +186,7 @@ local function UpdateBar()
 
     bar:SetSize(BUTTON_WIDTH, math.max(count, 1) * BUTTON_HEIGHT)
 
-    bar:SetShown(count > 0)
+    bar:SetShown(count > 0 and (not WowexDB.offerCitiesOnly or IsInCity()))
 end
 
 local function GetRank(offer)
@@ -178,6 +209,8 @@ end
 
 ns.AddPanel("Offers", function(ui)
     ui.Header("Offers")
+
+    ui.Checkbox("offerCitiesOnly", "Show the Buttons Only in Cities", nil, UpdateBar)
 
     for _, offer in ipairs(offers) do
         ui.Checkbox(offer.key .. "OfferShown", "Show the Offer " .. offer.name .. " Button", nil, UpdateBar)
@@ -211,5 +244,15 @@ ns.OnLoad(function()
     bar:RegisterEvent("PLAYER_ENTERING_WORLD")
     bar:RegisterEvent("SKILL_LINES_CHANGED"  )
 
-    bar:SetScript("OnEvent", UpdateBar)
+    bar:RegisterEvent("ZONE_CHANGED"         )
+    bar:RegisterEvent("ZONE_CHANGED_INDOORS" )
+    bar:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+
+    bar:SetScript("OnEvent", function(_, event)
+        UpdateBar()
+
+        if event == "PLAYER_ENTERING_WORLD" then
+            C_Timer.After(1, UpdateBar)
+        end
+    end)
 end)
