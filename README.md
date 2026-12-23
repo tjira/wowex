@@ -35,6 +35,7 @@ Files load in the order listed in `Wowex.toc`:
 - `Options.lua` - builds the options pages from `ns.AddOption` and `ns.AddPanel`
 - `Vendor.lua` - auto repair and auto sell junk
 - `Auction.lua` - auction house scan button and prices in item tooltips
+- `Deals.lua` - list of auctions priced below what a vendor pays
 - `Way.lua` - `/wx way` map pins
 - `Minimap.lua` - the minimap button
 - `Nameplates.lua` - hide friendly pet, guardian and totem nameplates
@@ -53,6 +54,7 @@ To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, an
 - **Auto repair** - when you open a vendor that can repair, all your gear is repaired (if you have enough money)
 - **Auto sell junk** - when you open a vendor, all grey (poor quality) items in your bags are sold
 - **Auction prices** - click **Scan Prices** below the auction house window to save the lowest buyout per unit of every item (keep the window open until it finishes; the game allows one scan every 15 minutes). Item tooltips then show the last seen price, its age and the total for a stack. Prices are kept separately for each faction and for the neutral Blackwater auction house
+- **Vendor deals** - click **Vendor Deals** below the auction house window to list the auctions from your last scan that cost less than a vendor pays for the item, best total profit first. Click a row to search for the item, then check the live price and buy it yourself. The minimum profit (in silver) can be set at the top of the list
 - **Hide friendly pet, guardian and totem nameplates** (separate checkboxes, off by default) - hides the names and nameplates of friendly pets (e.g. hunter pets and warlock demons), guardians (e.g. an Infernal) and totems; unticking restores the game's defaults
 - **Portal requests** (mages only) - when someone writes a portal keyword together with a request word (e.g. "WTB portal" or "LF port") in a public channel, /say, /yell or a whisper, you get a sound, an on-screen alert and a box with their name and message that stays until clicked or for 2 minutes (messages containing an ignored word, e.g. "water", "WTS" or "service", are skipped); optionally auto whisper them a custom message and auto invite them (at most once per person per minute); pressing Enter (or R) then opens a whisper to them; requests are ignored while you are in a group
 

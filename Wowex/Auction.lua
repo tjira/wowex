@@ -8,6 +8,7 @@ local SCAN_COOLDOWN = 15 * 60
 local SCAN_TIMEOUT  = 180
 local BATCH_SIZE    = 1000
 local NEUTRAL       = "Blackwater"
+local HISTORY_DAYS  = 14
 
 ns.AddSection("Auction house")
 
@@ -20,9 +21,27 @@ local currentHouse
 local frame = CreateFrame("Frame")
 
 local function GetHouseKey(house)
-    local ruleset = GetRealmName():gsub("^.*Realm %d+%s*", "")
+    local legacy = GetRealmName():gsub("^.*Realm %d+%s*", "") .. " " .. house
 
-    return ruleset .. " " .. house
+    local preset = C_GameRules and C_GameRules.GetForeverExperiencePreset and C_GameRules.GetForeverExperiencePreset()
+
+    if not preset then
+        return legacy
+    end
+
+    local key = "Ruleset " .. preset .. " " .. house
+
+    local houses = WowexPrices.houses
+
+    if not houses[key] and houses[legacy] then
+        houses[key], houses[legacy] = houses[legacy], nil
+    end
+
+    return key
+end
+
+function ns.GetCurrentHouseKey()
+    return GetHouseKey(currentHouse or UnitFactionGroup("player"))
 end
 
 local function DetectHouse()
@@ -65,6 +84,22 @@ local function StopScan(message)
     ns.Print(message)
 end
 
+local function SaveHistory(key, prices)
+    local history = WowexPrices.history[key] or {}
+
+    history[date("%Y-%m-%d")] = prices
+
+    local oldest = date("%Y-%m-%d", time() - HISTORY_DAYS * 86400)
+
+    for day in pairs(history) do
+        if day <= oldest then
+            history[day] = nil
+        end
+    end
+
+    WowexPrices.history[key] = history
+end
+
 local function SaveScan()
     local key = GetHouseKey(scan.house)
 
@@ -80,21 +115,37 @@ local function SaveScan()
 
     WowexPrices.houses[key] = items
 
+    SaveHistory(key, scan.prices)
+
+    local levels = scan.levels
+
     StopScan("Scan complete, saved prices of " .. count .. " items from " .. scan.total .. " auctions.")
+
+    ns.FindDeals(key, levels)
 end
 
 local function ProcessBatch()
     scan.total = math.max(scan.total, C_AuctionHouse.GetNumReplicateItems())
 
+    local player = UnitName("player")
+
     local last = math.min(scan.index + BATCH_SIZE, scan.total) - 1
 
     for index = scan.index, last do
-        local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, itemID = C_AuctionHouse.GetReplicateItemInfo(index)
+        local _, _, count, _, _, _, _, _, _, buyout, _, _, _, owner, _, _, itemID = C_AuctionHouse.GetReplicateItemInfo(index)
 
         if itemID and count and count > 0 and buyout and buyout > 0 then
             local price = math.max(1, math.floor(buyout / count + 0.5))
 
             scan.prices[itemID] = math.min(price, scan.prices[itemID] or price)
+
+            if owner ~= player then
+                local levels = scan.levels[itemID] or {}
+
+                levels[buyout / count] = (levels[buyout / count] or 0) + count
+
+                scan.levels[itemID] = levels
+            end
         end
     end
 
@@ -106,7 +157,7 @@ local function ProcessBatch()
 end
 
 local function StartScan()
-    local current = { house = currentHouse, prices = {}, index = 0, started = time() }
+    local current = { house = currentHouse, prices = {}, levels = {}, index = 0, started = time() }
 
     scan = current
 
@@ -151,6 +202,8 @@ local function CreateButton()
     C_Timer.NewTicker(1, UpdateButton)
 
     UpdateButton()
+
+    ns.CreateDealsButton(button)
 end
 
 frame:RegisterEvent("AUCTION_HOUSE_SHOW"  )
@@ -183,7 +236,7 @@ frame:SetScript("OnEvent", function(_, event)
     end
 end)
 
-local function FormatAge(seconds)
+function ns.FormatAge(seconds)
     if seconds < 60 then
         return "just now"
     elseif seconds < 3600 then
@@ -222,13 +275,15 @@ local function AddPriceLine(tooltip, data, house, label)
         text = text .. " (x" .. count .. ": " .. GetMoneyString(item.price * count) .. ")"
     end
 
-    tooltip:AddDoubleLine(label .. " (" .. FormatAge(time() - item.time) .. ")", text, nil, nil, nil, 1, 1, 1)
+    tooltip:AddDoubleLine(label .. " (" .. ns.FormatAge(time() - item.time) .. ")", text, nil, nil, nil, 1, 1, 1)
 end
 
 ns.OnLoad(function()
     WowexPrices = WowexPrices or {}
 
-    WowexPrices.houses = WowexPrices.houses or {}
+    WowexPrices.houses  = WowexPrices.houses  or {}
+    WowexPrices.history = WowexPrices.history or {}
+    WowexPrices.deals   = WowexPrices.deals   or {}
 
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
         if not WowexDB.auctionPrices or not data then
