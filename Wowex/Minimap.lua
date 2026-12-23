@@ -18,7 +18,7 @@ ns.defaults.minimapAngle = 225
 
 ns.AddSection("Minimap")
 
-ns.AddOption("minimapButton", true, "Show minimap button", "Show the Wowex button on the minimap.", UpdateVisibility)
+ns.AddOption("minimapButton", true, "Show Minimap Button", "Show the Wowex button on the minimap.", UpdateVisibility)
 
 local function OnDragUpdate()
     local mx, my = Minimap:GetCenter()

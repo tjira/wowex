@@ -36,13 +36,13 @@ local function UpdateStatus(deals, profit, scanned)
     end
 
     if loading then
-        window.status:SetText(("Loading vendor prices... %d%%"):format(loading.done / loading.total * 100))
+        window.status:SetText(("Loading Vendor Prices... %d%%"):format(loading.done / loading.total * 100))
     elseif not scanned then
         window.status:SetText("Click Scan Prices to find deals.")
     elseif #deals == 0 then
-        window.status:SetText("No deals. Scanned " .. ns.FormatAge(time() - scanned) .. ".")
+        window.status:SetText("No Deals, Scanned " .. ns.FormatAge(time() - scanned))
     else
-        window.status:SetText(#deals .. " deals, " .. GetMoneyString(profit) .. " profit. Scanned " .. ns.FormatAge(time() - scanned) .. ".")
+        window.status:SetText(#deals .. " Deals, " .. GetMoneyString(profit) .. " Profit, Scanned " .. ns.FormatAge(time() - scanned))
     end
 end
 
@@ -248,7 +248,7 @@ local function UpdateRow(row, deal)
 
     row.profit:SetText("+" .. GetMoneyString(GetProfit(deal)))
 
-    row.details:SetText("x" .. deal.quantity .. "  from " .. GetMoneyString(deal.price) .. "  vendor " .. GetMoneyString(deal.sell))
+    row.details:SetText("x" .. deal.quantity .. "  From " .. GetMoneyString(deal.price) .. "  Vendor " .. GetMoneyString(deal.sell))
 end
 
 local function CreateWindow()
@@ -258,7 +258,7 @@ local function CreateWindow()
 
     label:SetPoint("TOPLEFT", 14, -60)
 
-    label:SetText("Minimum profit (silver)")
+    label:SetText("Minimum Profit (Silver)")
 
     local box = CreateFrame("EditBox", nil, window, "InputBoxTemplate")
 

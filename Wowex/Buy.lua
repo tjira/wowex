@@ -97,7 +97,7 @@ local function GetMaterials()
 
         table.insert(rows, {
             id = material.id, need = need, owned = owned, mailed = mailed, missing = missing,
-            cost = cost, uncertain = uncertain, vendor = source == "vendor",
+            cost = cost, uncertain = uncertain, vendor = source == "Vendor",
         })
     end
 
@@ -154,16 +154,16 @@ local function UpdateButton(rows)
     offer = nil
 
     if state == CHECKING then
-        text = ("Checking prices... %d/%d"):format(check.index, #check.queue)
+        text = ("Checking Prices... %d/%d"):format(check.index, #check.queue)
     elseif state == QUOTING or state == BUYING then
         text = "Buying..."
     elseif state == UNSURE then
-        text, enabled = "I checked my mail, continue", true
+        text, enabled = "I Checked My Mail, Continue", true
     elseif state == QUOTED then
         text, enabled = "Buy " .. order.quantity .. " for " .. FormatMoney(order.total), GetTime() >= unlockTime
 
         if order.total > GetMoney() then
-            text, enabled = "Not enough money (" .. FormatMoney(order.total) .. ")", false
+            text, enabled = "Not Enough Money (" .. FormatMoney(order.total) .. ")", false
         end
     elseif not IsChecked() then
         text, enabled = "Check Prices", true
@@ -173,11 +173,11 @@ local function UpdateButton(rows)
         local target = targets[1]
 
         if target then
-            nextText = "Next: " .. GetName(target.id) .. (#targets > 1 and "  |cff999999(" .. #targets .. " materials left)|r" or "")
+            nextText = "Next: " .. GetName(target.id) .. (#targets > 1 and "  |cff999999(" .. #targets .. " Materials Left)|r" or "")
         end
 
         if not target then
-            text = "Nothing left to buy here"
+            text = "Nothing Left to Buy Here"
         elseif IsCommodity(target.id) == nil then
             text = "Loading..."
         elseif not IsCommodity(target.id) then
@@ -186,9 +186,9 @@ local function UpdateButton(rows)
             offer = CreateOffer(target)
 
             if not offer then
-                text, enabled = "None listed, skip", true
+                text, enabled = "None Listed, Skip", true
             elseif offer.expected > GetMoney() then
-                text = "Not enough money (" .. FormatMoney(offer.expected) .. ")"
+                text = "Not Enough Money (" .. FormatMoney(offer.expected) .. ")"
             else
                 text, enabled = "Buy " .. offer.quantity .. " for " .. FormatMoney(offer.expected), GetTime() >= unlockTime
             end
@@ -237,9 +237,11 @@ function ns.RefreshBuying()
 
     local profit = GetProfit()
 
-    window.status:SetText(recipe.name .. (IsChecked() and "  |cff40ff40live prices|r" or "  |cff999999prices not checked|r"))
+    window.status:SetText(recipe.name .. (IsChecked() and "  |cff40ff40Live Prices|r" or "  |cff999999Prices Not Checked|r"))
 
-    window.total:SetText("Left to buy: " .. FormatMoney(total) .. (unknown and " + unknown" or "") .. "\nExpected profit: " .. (profit and ((profit < 0 and "-" or "") .. FormatMoney(math.abs(profit))) or "unknown"))
+    local profitText = recipe.output and "\nExpected Profit: " .. (profit and ((profit < 0 and "-" or "") .. FormatMoney(math.abs(profit))) or "Unknown") or ""
+
+    window.total:SetText("Left to Buy: " .. FormatMoney(total) .. (unknown and " + Unknown" or "") .. profitText)
 
     window.message:SetText(GetNotice(profit))
 
@@ -319,7 +321,7 @@ local function StartCheck()
         table.insert(queue, material.id)
     end
 
-    if select(14, C_Item.GetItemInfo(recipe.output)) ~= BIND_ON_PICKUP then
+    if recipe.output and select(14, C_Item.GetItemInfo(recipe.output)) ~= BIND_ON_PICKUP then
         table.insert(queue, recipe.output)
     end
 
@@ -467,16 +469,16 @@ local function UpdateRow(row, material)
     row:SetItem(GetName(material.id), quality, C_Item.GetItemIconByID(material.id))
 
     if material.missing == 0 then
-        row.profit:SetText("|cff40ff40enough|r")
+        row.profit:SetText("|cff40ff40Enough|r")
     elseif material.vendor then
-        row.profit:SetText("|cffffd100vendor|r " .. FormatMoney(material.cost))
+        row.profit:SetText("|cffffd100Vendor|r " .. FormatMoney(material.cost))
     elseif material.cost then
         row.profit:SetText(FormatMoney(material.cost) .. (material.uncertain and " ?" or ""))
     else
-        row.profit:SetText("no price")
+        row.profit:SetText("No Price")
     end
 
-    row.details:SetText("need " .. material.need .. "  have " .. material.owned .. (material.mailed > 0 and "  in mail " .. material.mailed or "") .. (material.missing > 0 and "  buy " .. material.missing or ""))
+    row.details:SetText("Need " .. material.need .. "  Have " .. material.owned .. (material.mailed > 0 and "  In Mail " .. material.mailed or "") .. (material.missing > 0 and "  Buy " .. material.missing or ""))
 end
 
 local function OnRowClick(row)
@@ -539,7 +541,7 @@ local function CreateWindow()
     window.box:SetScript("OnEnterPressed",  window.box.ClearFocus)
     window.box:SetScript("OnEscapePressed", window.box.ClearFocus)
 
-    local back = CreateButton("Back to list", 110, function()
+    local back = CreateButton("Back to List", 110, function()
         ns.ToggleCrafting(AuctionHouseFrame)
     end)
 

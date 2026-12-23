@@ -45,16 +45,17 @@ local function ReadRecipe(recipeID)
 
     local schematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, false)
 
-    if not schematic or not schematic.outputItemID then
+    if not schematic then
         return
     end
 
     local recipe = {
         id        = recipeID,
         name      = info.name,
+        icon      = info.icon,
         learned   = info.learned,
         output    = schematic.outputItemID,
-        count     = (schematic.quantityMin + schematic.quantityMax) / 2,
+        count     = schematic.outputItemID and (schematic.quantityMin + schematic.quantityMax) / 2 or 1,
         materials = {},
     }
 
@@ -161,7 +162,7 @@ local function GetMaterialCost(prices, material)
     local vendor = WowexPrices.vendor[material.id]
 
     if vendor and (not cost or vendor * material.count <= cost) then
-        return vendor * material.count, false, "vendor"
+        return vendor * material.count, false, "Vendor"
     end
 
     return cost, uncertain, "AH"
@@ -188,6 +189,12 @@ local function CreateResult(recipe, prices, owner)
         result.uncertain = result.uncertain or uncertain
     end
 
+    if not recipe.output then
+        result.enchant, result.loaded, result.icon = true, true, recipe.icon
+
+        return result
+    end
+
     local item = prices[recipe.output]
 
     local name, _, quality, _, _, _, _, _, _, icon, sell = C_Item.GetItemInfo(recipe.output)
@@ -204,7 +211,7 @@ local function CreateResult(recipe, prices, owner)
 
         result.uncertain = result.uncertain or result.listed <= FEW_LISTED
     elseif sell and sell > 0 then
-        result.sale, result.source = sell * recipe.count, "vendor"
+        result.sale, result.source = sell * recipe.count, "Vendor"
     end
 
     if result.sale and not result.unknown then
@@ -282,12 +289,38 @@ local function GetResults()
             return a.profit > b.profit
         elseif (a.profit == nil) ~= (b.profit == nil) then
             return a.profit ~= nil
+        elseif a.enchant ~= b.enchant then
+            return not a.enchant
         end
 
         return a.recipe.name < b.recipe.name
     end)
 
     return unique, loaded
+end
+
+local function MatchesSearch(name, search)
+    name = name:lower()
+
+    for word in search:lower():gmatch("%S+") do
+        if not name:find(word, 1, true) then
+            return false
+        end
+    end
+
+    return true
+end
+
+local function FilterResults(results, search)
+    local filtered = {}
+
+    for _, result in ipairs(results) do
+        if MatchesSearch(result.recipe.name, search) then
+            table.insert(filtered, result)
+        end
+    end
+
+    return filtered
 end
 
 function ns.RefreshCrafting()
@@ -299,12 +332,18 @@ function ns.RefreshCrafting()
 
     local results, loaded = GetResults()
 
+    local search = window.search:GetText()
+
+    results = FilterResults(results, search)
+
     window:SetRows(results)
 
-    local profitable = 0
+    local profitable, enchants = 0, 0
 
     for _, result in ipairs(results) do
-        if result.profit and result.profit > 0 then
+        if result.enchant then
+            enchants = enchants + 1
+        elseif result.profit and result.profit > 0 then
             profitable = profitable + 1
         end
     end
@@ -313,8 +352,12 @@ function ns.RefreshCrafting()
         window.status:SetText("Open your profession windows once to load recipes.")
     elseif not next(ns.GetCurrentPrices()) then
         window.status:SetText("Scan the auction house to get prices.")
+    elseif #results == 0 and search:find("%S") then
+        window.status:SetText("No recipes match your search.")
+    elseif enchants > 0 and enchants == #results then
+        window.status:SetText("Enchants: " .. enchants)
     else
-        window.status:SetText(profitable .. " of " .. #results .. " recipes make a profit.")
+        window.status:SetText(profitable .. " of " .. (#results - enchants) .. " recipes make a profit." .. (enchants > 0 and "  Enchants: " .. enchants or ""))
     end
 
     if not loaded and retries < LOAD_RETRIES then
@@ -332,7 +375,7 @@ end
 
 local function FormatProfit(result)
     if not result.profit then
-        return "|cff999999unknown|r"
+        return "|cff999999Unknown|r"
     elseif result.profit < 0 then
         return "|cffff4040-" .. FormatMoney(result.profit) .. "|r"
     end
@@ -347,7 +390,11 @@ end
 local function UpdateRow(row, result)
     row:SetItem(result.recipe.name, result.quality, result.icon)
 
-    row.profit:SetText(FormatProfit(result) .. (result.profit and result.uncertain and " ?" or ""))
+    if result.enchant then
+        row.profit:SetText(result.unknown and "|cff999999Unknown|r" or (FormatMoney(result.cost) .. (result.uncertain and " ?" or "")))
+    else
+        row.profit:SetText(FormatProfit(result) .. (result.profit and result.uncertain and " ?" or ""))
+    end
 
     if result.unknown then
         local missing = {}
@@ -358,36 +405,46 @@ local function UpdateRow(row, result)
             end
         end
 
-        row.details:SetText("No price for " .. table.concat(missing, ", "))
+        row.details:SetText("No Price for " .. table.concat(missing, ", "))
+    elseif result.enchant then
+        row.details:SetText("Enchant, Cost of Materials")
     elseif not result.sale then
-        row.details:SetText("Costs " .. FormatMoney(result.cost) .. "  no sale price")
+        row.details:SetText("Costs " .. FormatMoney(result.cost) .. "  No Sale Price")
     else
-        row.details:SetText("Costs " .. FormatMoney(result.cost) .. "  sells " .. FormatMoney(result.sale) .. (result.source == "vendor" and " (vendor)" or "  listed " .. result.listed))
+        row.details:SetText("Costs " .. FormatMoney(result.cost) .. "  Sells " .. FormatMoney(result.sale) .. (result.source == "Vendor" and " (Vendor)" or "  Listed " .. result.listed))
     end
 end
 
 local function OnRowEnter(row)
     local result = row.data
 
-    GameTooltip:SetItemByID(result.recipe.output)
+    if result.enchant then
+        GameTooltip:SetSpellByID(result.recipe.id)
+    else
+        GameTooltip:SetItemByID(result.recipe.output)
+    end
 
     GameTooltip:AddLine(" ")
 
     GameTooltip:AddLine("Materials")
 
     for _, material in ipairs(result.materials) do
-        local cost = material.cost and (FormatMoney(material.cost) .. " (" .. material.source .. ")" .. (material.uncertain and " ?" or "")) or "unknown"
+        local cost = material.cost and (FormatMoney(material.cost) .. " (" .. material.source .. ")" .. (material.uncertain and " ?" or "")) or "Unknown"
 
         GameTooltip:AddDoubleLine(material.count .. "x " .. GetItemName(material.id), cost, 1, 1, 1, 1, 1, 1)
     end
 
     if result.sale then
-        GameTooltip:AddDoubleLine("Sells for " .. (result.source == "vendor" and "(vendor)" or "(after cut)"), FormatMoney(result.sale), nil, nil, nil, 1, 1, 1)
+        GameTooltip:AddDoubleLine("Sells for " .. (result.source == "Vendor" and "(Vendor)" or "(After Cut)"), FormatMoney(result.sale), nil, nil, nil, 1, 1, 1)
     end
 
-    GameTooltip:AddDoubleLine("Profit per craft", FormatProfit(result))
+    if not result.enchant then
+        GameTooltip:AddDoubleLine("Profit per Craft", FormatProfit(result))
+    elseif not result.unknown then
+        GameTooltip:AddDoubleLine("Cost per Enchant", FormatMoney(result.cost), nil, nil, nil, 1, 1, 1)
+    end
 
-    GameTooltip:AddLine(result.recipe.learned and ("Known by " .. result.owner) or "Not learned", 0.6, 0.6, 0.6)
+    GameTooltip:AddLine(result.recipe.learned and ("Known by " .. result.owner) or "Not Learned", 0.6, 0.6, 0.6)
 
     if result.uncertain then
         GameTooltip:AddLine("? Few or no current auctions, so a price may be unreliable.", 0.6, 0.6, 0.6, true)
@@ -414,11 +471,13 @@ local function OnRowClick(row)
 
         root:CreateTitle("Search for")
 
-        root:CreateButton(GetItemName(result.recipe.output), function()
-            ns.SearchItem(GetItemName(result.recipe.output))
-        end)
+        if not result.enchant then
+            root:CreateButton(GetItemName(result.recipe.output), function()
+                ns.SearchItem(GetItemName(result.recipe.output))
+            end)
 
-        root:CreateDivider()
+            root:CreateDivider()
+        end
 
         for _, material in ipairs(result.materials) do
             root:CreateButton(material.count .. "x " .. GetItemName(material.id), function()
@@ -441,7 +500,7 @@ local function SetSelected(key)
 end
 
 local function BuildMenu(_, root)
-    root:CreateRadio("All professions", IsSelected, SetSelected, ALL)
+    root:CreateRadio("All Professions", IsSelected, SetSelected, ALL)
 
     local entries = {}
 
@@ -499,7 +558,21 @@ local function CreateWindow()
 
     label:SetPoint("LEFT", checkbox, "RIGHT", 2, 0)
 
-    label:SetText("Known only")
+    label:SetText("Known Only")
+
+    window.search = CreateFrame("EditBox", nil, window, "SearchBoxTemplate")
+
+    window.search:SetPoint("TOPLEFT", 18, -84)
+
+    window.search:SetPoint("RIGHT", -14, 0)
+
+    window.search:SetHeight(20)
+
+    window.search:SetAutoFocus(false)
+
+    window.search:HookScript("OnTextChanged", ns.RefreshCrafting)
+
+    window.scrollBox:SetPoint("TOPLEFT", 10, -110)
 
     window:SetScript("OnShow", function()
         checkbox:SetChecked(WowexDB.craftKnownOnly)

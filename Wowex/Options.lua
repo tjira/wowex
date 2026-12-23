@@ -171,7 +171,7 @@ ns.OnLoad(function()
 
     ui.Section("Reset")
 
-    ui.Button("Reset all settings", function()
+    ui.Button("Reset All Settings", function()
         StaticPopup_Show("WOWEX_RESET")
     end)
 

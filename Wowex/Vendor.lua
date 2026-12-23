@@ -2,8 +2,8 @@ local _, ns = ...
 
 ns.AddSection("Vendor")
 
-ns.AddOption("autoRepair", true, "Auto repair",    "Repair all gear when you open a vendor that can repair.")
-ns.AddOption("autoSell",   true, "Auto sell junk", "Sell all grey items when you open a vendor."            )
+ns.AddOption("autoRepair", true, "Auto Repair",    "Repair all gear when you open a vendor that can repair.")
+ns.AddOption("autoSell",   true, "Auto Sell Junk", "Sell all grey items when you open a vendor."            )
 
 local function RepairAll()
     if not CanMerchantRepair() then

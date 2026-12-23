@@ -1,9 +1,9 @@
 local _, ns = ...
 
 local GROUPS = {
-    { unit = "Pet",      key = "hidePetNameplates",      name = "Hide friendly pet nameplates",      tooltip = "Hide names and nameplates of friendly pets, such as hunter pets and warlock demons." },
-    { unit = "Guardian", key = "hideGuardianNameplates", name = "Hide friendly guardian nameplates", tooltip = "Hide names and nameplates of friendly guardians, such as an Infernal."               },
-    { unit = "Totem",    key = "hideTotemNameplates",    name = "Hide friendly totem nameplates",    tooltip = "Hide names and nameplates of friendly totems."                                       },
+    { unit = "Pet",      key = "hidePetNameplates",      name = "Hide Friendly Pet Nameplates",      tooltip = "Hide names and nameplates of friendly pets, such as hunter pets and warlock demons." },
+    { unit = "Guardian", key = "hideGuardianNameplates", name = "Hide Friendly Guardian Nameplates", tooltip = "Hide names and nameplates of friendly guardians, such as an Infernal."               },
+    { unit = "Totem",    key = "hideTotemNameplates",    name = "Hide Friendly Totem Nameplates",    tooltip = "Hide names and nameplates of friendly totems."                                       },
 }
 
 local frame = CreateFrame("Frame")

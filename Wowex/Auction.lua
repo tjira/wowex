@@ -11,9 +11,9 @@ local NEUTRAL       = "Blackwater"
 local HISTORY_DAYS  = 14
 local PRICE_TIERS   = 5
 
-ns.AddSection("Auction house")
+ns.AddSection("Auction House")
 
-ns.AddOption("auctionPrices", true, "Show auction prices", "Show the last scanned auction house price in item tooltips. Scan with the button below the auction house window.")
+ns.AddOption("auctionPrices", true, "Show Auction Prices", "Show the last scanned auction house price in item tooltips. Scan with the button below the auction house window.")
 
 local button, scan
 
@@ -304,14 +304,14 @@ end)
 
 function ns.FormatAge(seconds)
     if seconds < 60 then
-        return "just now"
+        return "Just Now"
     elseif seconds < 3600 then
-        return math.floor(seconds / 60) .. "m ago"
+        return math.floor(seconds / 60) .. "m Ago"
     elseif seconds < 86400 then
-        return math.floor(seconds / 3600) .. "h ago"
+        return math.floor(seconds / 3600) .. "h Ago"
     end
 
-    return math.floor(seconds / 86400) .. "d ago"
+    return math.floor(seconds / 86400) .. "d Ago"
 end
 
 local function GetStackCount(guid)

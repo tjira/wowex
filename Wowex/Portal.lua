@@ -22,22 +22,22 @@ ns.defaults.portalRequire  =                         "buy,wtb,lf,lfm,need,anyone
 ns.AddPanel("Mage", function(ui)
     ui.Header("Mage")
 
-    ui.Section("Portal requests")
+    ui.Section("Portal Requests")
 
-    ui.Checkbox("portalAlert",   "Alert me when someone asks for a portal")
-    ui.Checkbox("portalWhisper", "Auto whisper the message below"         )
-    ui.Checkbox("portalInvite",  "Auto invite"                            )
-    ui.Checkbox("portalReply",   "Press Enter to whisper the requester"   )
+    ui.Checkbox("portalAlert",   "Alert Me When Someone Asks for a Portal")
+    ui.Checkbox("portalWhisper", "Auto Whisper the Message Below"         )
+    ui.Checkbox("portalInvite",  "Auto Invite"                            )
+    ui.Checkbox("portalReply",   "Press Enter to Whisper the Requester"   )
 
-    ui.TextBox("portalMessage",  "Whisper message")
+    ui.TextBox("portalMessage",  "Whisper Message")
 
     ui.Section("Matching")
 
-    ui.Checkbox("portalSolo", "Ignore requests while I'm in a group")
+    ui.Checkbox("portalSolo", "Ignore Requests While I'm in a Group")
 
-    ui.TextBox("portalKeywords", "Keywords (comma separated)"                  )
-    ui.TextBox("portalRequire",  "And also one of (comma separated)"           )
-    ui.TextBox("portalIgnore",   "Ignore messages containing (comma separated)")
+    ui.TextBox("portalKeywords", "Keywords (Comma Separated)"                  )
+    ui.TextBox("portalRequire",  "And Also One of (Comma Separated)"           )
+    ui.TextBox("portalIgnore",   "Ignore Messages Containing (Comma Separated)")
 end)
 
 local lastSeen = {}
@@ -166,7 +166,7 @@ frame:SetScript("OnEvent", function(self, event, text, sender)
 
         FlashClientIcon()
 
-        RaidNotice_AddMessage(RaidWarningFrame, "Portal request from " .. name, ChatTypeInfo["RAID_WARNING"])
+        RaidNotice_AddMessage(RaidWarningFrame, "Portal Request from " .. name, ChatTypeInfo["RAID_WARNING"])
 
         ShowRequest(name, text)
 
