@@ -35,7 +35,11 @@ Files load in the order listed in `Wowex.toc`:
 - `Options.lua` - builds the options pages from `ns.AddOption` and `ns.AddPanel`
 - `Vendor.lua` - auto repair and auto sell junk
 - `Auction.lua` - auction house scan button and prices in item tooltips
+- `List.lua` - the list window shared by vendor deals and crafting profit
 - `Deals.lua` - list of auctions priced below what a vendor pays
+- `Crafting.lua` - list of recipes by crafting profit
+- `Search.lua` - updates saved prices from normal auction house searches
+- `Buy.lua` - buys the missing materials of a recipe, one confirmed purchase at a time
 - `Way.lua` - `/wx way` map pins
 - `Minimap.lua` - the minimap button
 - `Nameplates.lua` - hide friendly pet, guardian and totem nameplates
@@ -53,8 +57,10 @@ To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, an
 
 - **Auto repair** - when you open a vendor that can repair, all your gear is repaired (if you have enough money)
 - **Auto sell junk** - when you open a vendor, all grey (poor quality) items in your bags are sold
-- **Auction prices** - click **Scan Prices** below the auction house window to save the lowest buyout per unit of every item (keep the window open until it finishes; the game allows one scan every 15 minutes). Item tooltips then show the last seen price, its age and the total for a stack. Prices are kept separately for each faction and for the neutral Blackwater auction house
+- **Auction prices** - click **Scan Prices** below the auction house window to save the lowest buyout per unit of every item (keep the window open until it finishes; the game allows one scan every 15 minutes). Item tooltips then show the last seen price, its age and the total for a stack. Prices are kept separately for each faction and for the neutral Blackwater auction house. Normal searches update prices too: stackable goods as soon as they appear in the results, gear when you open the item's auctions. Vendor deals and crafting profit are updated along with them
 - **Vendor deals** - click **Vendor Deals** below the auction house window to list the auctions from your last scan that cost less than a vendor pays for the item, best total profit first. Click a row to search for the item, then check the live price and buy it yourself. The minimum profit (in silver) can be set at the top of the list
+- **Crafting profit** - open each of your professions once so Wowex can remember its recipes (this works across your characters), then click **Crafting Profit** below the auction house or profession window. Recipes are listed by profit: the sale price after the auction house cut, or the vendor price if that is higher, minus the cost of the materials. Pick a profession or all of them at the top, and untick **Known only** to include recipes you have not learned. Hover a row for the cost of each material. Clicking a row opens the recipe, or at the auction house a menu to search for the item or a material. Prices of materials sold by vendors are remembered when you visit those vendors
+- **Buy materials** - click a recipe in the crafting profit list at the auction house and choose **Buy Materials**. Set how many times you want to craft it, and Wowex lists what you are missing after counting your bags, bank and materials it bought that are still in the mail. **Check Prices** looks up the current auctions of all materials and the crafted item and shows the real total and profit. After that each click buys one material at the shown price. If the price went up in the meantime, you are asked to confirm the new one first. Checked prices are valid for one minute. Materials that are cheaper at a vendor are only listed
 - **Hide friendly pet, guardian and totem nameplates** (separate checkboxes, off by default) - hides the names and nameplates of friendly pets (e.g. hunter pets and warlock demons), guardians (e.g. an Infernal) and totems; unticking restores the game's defaults
 - **Portal requests** (mages only) - when someone writes a portal keyword together with a request word (e.g. "WTB portal" or "LF port") in a public channel, /say, /yell or a whisper, you get a sound, an on-screen alert and a box with their name and message that stays until clicked or for 2 minutes (messages containing an ignored word, e.g. "water", "WTS" or "service", are skipped); optionally auto whisper them a custom message and auto invite them (at most once per person per minute); pressing Enter (or R) then opens a whisper to them; requests are ignored while you are in a group
 

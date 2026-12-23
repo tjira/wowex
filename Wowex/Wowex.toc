@@ -9,7 +9,11 @@ Core.lua
 Options.lua
 Vendor.lua
 Auction.lua
+List.lua
 Deals.lua
+Crafting.lua
+Search.lua
+Buy.lua
 Nameplates.lua
 Minimap.lua
 Way.lua

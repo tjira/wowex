@@ -9,6 +9,7 @@ local SCAN_TIMEOUT  = 180
 local BATCH_SIZE    = 1000
 local NEUTRAL       = "Blackwater"
 local HISTORY_DAYS  = 14
+local PRICE_TIERS   = 5
 
 ns.AddSection("Auction house")
 
@@ -100,6 +101,55 @@ local function SaveHistory(key, prices)
     WowexPrices.history[key] = history
 end
 
+function ns.GetTiers(levels, limit)
+    local sorted, quantity = {}, 0
+
+    for price, count in pairs(levels) do
+        table.insert(sorted, { price, count })
+
+        quantity = quantity + count
+    end
+
+    table.sort(sorted, function(a, b)
+        return a[1] < b[1]
+    end)
+
+    local tiers = {}
+
+    for index = 1, math.min(limit or PRICE_TIERS, #sorted) do
+        table.insert(tiers, math.ceil(sorted[index][1]))
+        table.insert(tiers, sorted[index][2])
+    end
+
+    return tiers, quantity
+end
+
+function ns.IsAuctionHouseOpen()
+    return currentHouse ~= nil
+end
+
+function ns.SavePrice(itemID, price, tiers, quantity)
+    local key = ns.GetCurrentHouseKey()
+
+    WowexPrices.houses[key] = WowexPrices.houses[key] or {}
+
+    WowexPrices.houses[key][itemID] = { price = price, time = time(), tiers = tiers, quantity = quantity }
+
+    local today = WowexPrices.history[key] and WowexPrices.history[key][date("%Y-%m-%d")]
+
+    if today then
+        today[itemID] = price
+    end
+end
+
+function ns.IsNeutralHouse()
+    return currentHouse == NEUTRAL
+end
+
+function ns.GetCurrentPrices()
+    return WowexPrices.houses[ns.GetCurrentHouseKey()] or {}
+end
+
 local function SaveScan()
     local key = GetHouseKey(scan.house)
 
@@ -107,8 +157,14 @@ local function SaveScan()
 
     local now, count = time(), 0
 
+    for _, item in pairs(items) do
+        item.tiers, item.quantity = nil, 0
+    end
+
     for itemID, price in pairs(scan.prices) do
-        items[itemID] = { price = price, time = now }
+        local tiers, quantity = ns.GetTiers(scan.levels[itemID] or {})
+
+        items[itemID] = { price = price, time = now, tiers = tiers, quantity = quantity }
 
         count = count + 1
     end
@@ -122,6 +178,10 @@ local function SaveScan()
     StopScan("Scan complete, saved prices of " .. count .. " items from " .. scan.total .. " auctions.")
 
     ns.FindDeals(key, levels)
+
+    if ns.RefreshCrafting then
+        ns.RefreshCrafting()
+    end
 end
 
 local function ProcessBatch()
@@ -203,7 +263,11 @@ local function CreateButton()
 
     UpdateButton()
 
-    ns.CreateDealsButton(button)
+    local dealsButton = ns.CreateDealsButton(button)
+
+    if ns.CreateCraftingButton then
+        ns.CreateCraftingButton(AuctionHouseFrame, dealsButton)
+    end
 end
 
 frame:RegisterEvent("AUCTION_HOUSE_SHOW"  )
@@ -215,6 +279,8 @@ frame:SetScript("OnEvent", function(_, event)
 
         C_Timer.After(0, CreateButton)
     elseif event == "AUCTION_HOUSE_CLOSED" then
+        currentHouse = nil
+
         if scan then
             StopScan("Scan cancelled because the auction house was closed.")
         end
@@ -284,6 +350,9 @@ ns.OnLoad(function()
     WowexPrices.houses  = WowexPrices.houses  or {}
     WowexPrices.history = WowexPrices.history or {}
     WowexPrices.deals   = WowexPrices.deals   or {}
+    WowexPrices.vendor  = WowexPrices.vendor  or {}
+    WowexPrices.recipes = WowexPrices.recipes or {}
+    WowexPrices.mail    = WowexPrices.mail    or {}
 
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
         if not WowexDB.auctionPrices or not data then

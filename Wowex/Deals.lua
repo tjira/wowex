@@ -5,7 +5,6 @@ local LOAD_REQUESTS = 50
 local LOAD_INTERVAL = 0.05
 local LOAD_PASSES   = 5
 local PASS_DELAY    = 1
-local ROW_HEIGHT    = 40
 
 ns.defaults.dealsMinProfit = 1
 
@@ -54,7 +53,7 @@ local function Refresh()
 
     local deals, profit, scanned = GetVisibleDeals(ns.GetCurrentHouseKey())
 
-    window.scrollBox:SetDataProvider(CreateDataProvider(deals))
+    window:SetRows(deals)
 
     UpdateStatus(deals, profit, scanned)
 end
@@ -80,10 +79,64 @@ local function CreateDeal(itemID, levels, name, quality, icon, sell)
     end
 end
 
-local function FinishLoading(current)
-    table.sort(current.deals, function(a, b)
+local function SortDeals(deals)
+    table.sort(deals, function(a, b)
         return GetProfit(a) > GetProfit(b)
     end)
+end
+
+local function RemoveDeal(deals, itemID)
+    for index, deal in ipairs(deals) do
+        if deal.id == itemID then
+            return table.remove(deals, index)
+        end
+    end
+end
+
+function ns.UpdateDeal(itemID, levels)
+    local saved = WowexPrices.deals[ns.GetCurrentHouseKey()]
+
+    if not saved then
+        return
+    end
+
+    local removed = RemoveDeal(saved.list, itemID)
+
+    local name, _, quality, _, _, _, _, _, _, icon, sell = C_Item.GetItemInfo(itemID)
+
+    if not name and removed then
+        name, quality, icon, sell = removed.name, removed.quality, removed.icon, removed.sell
+    end
+
+    local deal = name and CreateDeal(itemID, levels, name, quality, icon, sell or 0)
+
+    if deal then
+        table.insert(saved.list, deal)
+
+        SortDeals(saved.list)
+    end
+
+    if removed or deal then
+        Refresh()
+    end
+end
+
+function ns.RemoveDealAbove(itemID, price)
+    local saved = WowexPrices.deals[ns.GetCurrentHouseKey()]
+
+    for _, deal in ipairs(saved and saved.list or {}) do
+        if deal.id == itemID and price >= deal.sell then
+            RemoveDeal(saved.list, itemID)
+
+            Refresh()
+
+            return
+        end
+    end
+end
+
+local function FinishLoading(current)
+    SortDeals(current.deals)
 
     WowexPrices.deals[current.key] = { time = current.time, list = current.deals }
 
@@ -182,80 +235,16 @@ function ns.FindDeals(key, levels)
     LoadBatch(current)
 end
 
-local function SearchItem(name)
-    local filters = {}
-
-    for filter, enabled in pairs(AUCTION_HOUSE_DEFAULT_FILTERS or {}) do
-        if enabled then
-            table.insert(filters, filter)
-        end
-    end
-
-    AuctionHouseFrame:SetDisplayMode(AuctionHouseFrameDisplayMode.Buy)
-
-    AuctionHouseFrame:GetCategoriesList():SetSelectedCategory(nil)
-
-    AuctionHouseFrame:SetSearchText(name)
-
-    AuctionHouseFrame:SendBrowseQuery(name, 0, 0, filters)
+local function OnRowClick(row)
+    ns.SearchItem(row.data.name)
 end
 
-local function CreateRow(row)
-    row.icon = row:CreateTexture(nil, "ARTWORK")
-
-    row.icon:SetSize(32, 32)
-
-    row.icon:SetPoint("LEFT", 4, 0)
-
-    row.profit = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-
-    row.profit:SetPoint("TOPRIGHT", -6, -5)
-
-    row.name = row:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-
-    row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 6, -1)
-
-    row.name:SetPoint("RIGHT", row.profit, "LEFT", -6, 0)
-
-    row.name:SetJustifyH("LEFT")
-
-    row.name:SetWordWrap(false)
-
-    row.details = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-
-    row.details:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 6, 1)
-
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-
-    row:SetScript("OnClick", function(self)
-        SearchItem(self.deal.name)
-    end)
-
-    row:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-
-        GameTooltip:SetItemByID(self.deal.id)
-
-        GameTooltip:Show()
-    end)
-
-    row:SetScript("OnLeave", GameTooltip_Hide)
+local function OnRowEnter(row)
+    GameTooltip:SetItemByID(row.data.id)
 end
 
 local function UpdateRow(row, deal)
-    if not row.icon then
-        CreateRow(row)
-    end
-
-    row.deal = deal
-
-    local color = ITEM_QUALITY_COLORS[deal.quality] or ITEM_QUALITY_COLORS[1]
-
-    row.icon:SetTexture(deal.icon)
-
-    row.name:SetText(deal.name)
-
-    row.name:SetTextColor(color.r, color.g, color.b)
+    row:SetItem(deal.name, deal.quality, deal.icon)
 
     row.profit:SetText("+" .. GetMoneyString(GetProfit(deal)))
 
@@ -263,25 +252,11 @@ local function UpdateRow(row, deal)
 end
 
 local function CreateWindow()
-    window = CreateFrame("Frame", nil, AuctionHouseFrame, "BasicFrameTemplateWithInset")
-
-    window:Hide()
-
-    window:SetSize(380, 538)
-
-    window:SetPoint("TOPLEFT", AuctionHouseFrame, "TOPRIGHT", 4, 0)
-
-    window:EnableMouse(true)
-
-    window.TitleText:SetText("Vendor Deals")
-
-    window.status = window:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-
-    window.status:SetPoint("TOPLEFT", 14, -34)
+    window = ns.CreateListWindow("Vendor Deals", UpdateRow, OnRowClick, OnRowEnter)
 
     local label = window:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
 
-    label:SetPoint("TOPLEFT", 14, -56)
+    label:SetPoint("TOPLEFT", 14, -60)
 
     label:SetText("Minimum profit (silver)")
 
@@ -308,26 +283,6 @@ local function CreateWindow()
     box:SetScript("OnEnterPressed",  box.ClearFocus)
     box:SetScript("OnEscapePressed", box.ClearFocus)
 
-    window.scrollBox = CreateFrame("Frame", nil, window, "WowScrollBoxList")
-
-    window.scrollBox:SetPoint("TOPLEFT", 10, -78)
-
-    window.scrollBox:SetPoint("BOTTOMRIGHT", -28, 10)
-
-    local scrollBar = CreateFrame("EventFrame", nil, window, "MinimalScrollBar")
-
-    scrollBar:SetPoint("TOPLEFT", window.scrollBox, "TOPRIGHT", 6, -2)
-
-    scrollBar:SetPoint("BOTTOMLEFT", window.scrollBox, "BOTTOMRIGHT", 6, 2)
-
-    local view = CreateScrollBoxListLinearView()
-
-    view:SetElementExtent(ROW_HEIGHT)
-
-    view:SetElementInitializer("Button", UpdateRow)
-
-    ScrollUtil.InitScrollBoxListWithScrollBar(window.scrollBox, scrollBar, view)
-
     window:SetScript("OnShow", function()
         box:SetText(WowexDB.dealsMinProfit)
 
@@ -349,6 +304,8 @@ function ns.CreateDealsButton(scanButton)
             CreateWindow()
         end
 
-        window:SetShown(not window:IsShown())
+        ns.ToggleListWindow(window, AuctionHouseFrame)
     end)
+
+    return button
 end
