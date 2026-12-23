@@ -3,11 +3,12 @@
 ## Notes: A collection of quality of life features.
 ## Author: Tomas Jira
 ## Version: 1.0
-## SavedVariables: WowexDB
+## SavedVariables: WowexDB, WowexPrices
 
 Core.lua
 Options.lua
 Vendor.lua
+Auction.lua
 Nameplates.lua
 Minimap.lua
 Way.lua

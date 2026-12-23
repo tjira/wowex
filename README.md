@@ -34,6 +34,7 @@ Files load in the order listed in `Wowex.toc`:
 - `Core.lua` - shared helpers: `ns.Print`, `ns.OnLoad` (run code once `WowexDB` is ready), `ns.AddOption` (add a checkbox to the main options page with its saved default), `ns.AddSection` (start a titled section on the main options page), `ns.AddPanel` (add a custom options sub-page with checkboxes and text boxes) and the `/wx` command dispatcher (`ns.commands`)
 - `Options.lua` - builds the options pages from `ns.AddOption` and `ns.AddPanel`
 - `Vendor.lua` - auto repair and auto sell junk
+- `Auction.lua` - auction house scan button and prices in item tooltips
 - `Way.lua` - `/wx way` map pins
 - `Minimap.lua` - the minimap button
 - `Nameplates.lua` - hide friendly pet, guardian and totem nameplates
@@ -51,9 +52,10 @@ To add a feature, create a new file, list it in `Wowex.toc` after `Core.lua`, an
 
 - **Auto repair** - when you open a vendor that can repair, all your gear is repaired (if you have enough money)
 - **Auto sell junk** - when you open a vendor, all grey (poor quality) items in your bags are sold
+- **Auction prices** - click **Scan Prices** below the auction house window to save the lowest buyout per unit of every item (keep the window open until it finishes; the game allows one scan every 15 minutes). Item tooltips then show the last seen price, its age and the total for a stack. Prices are kept separately for each faction and for the neutral Blackwater auction house
 - **Hide friendly pet, guardian and totem nameplates** (separate checkboxes, off by default) - hides the names and nameplates of friendly pets (e.g. hunter pets and warlock demons), guardians (e.g. an Infernal) and totems; unticking restores the game's defaults
 - **Portal requests** (mages only) - when someone writes a portal keyword together with a request word (e.g. "WTB portal" or "LF port") in a public channel, /say, /yell or a whisper, you get a sound, an on-screen alert and a box with their name and message that stays until clicked or for 2 minutes (messages containing an ignored word, e.g. "water", "WTS" or "service", are skipped); optionally auto whisper them a custom message and auto invite them (at most once per person per minute); pressing Enter (or R) then opens a whisper to them; requests are ignored while you are in a group
 
 ## Options
 
-Open the options with `/wx`, by clicking the minimap button, or via Esc > Options > AddOns > Wowex. You can turn auto repair, auto sell junk, hiding friendly pet, guardian and totem nameplates and the minimap button on or off. Mages also get a **Mage** sub-page to configure portal requests: the alert, auto whisper, auto invite, whispering the requester with Enter, ignoring requests while in a group, the whisper message, the keywords, the request words and the words to ignore. Drag the minimap button to move it around the minimap. The **Reset all settings** button at the bottom of the main page resets everything in Wowex (all options, the Mage page, the minimap button position and the nameplate settings it changed) to the defaults and reloads the UI. It is not available during combat.
+Open the options with `/wx`, by clicking the minimap button, or via Esc > Options > AddOns > Wowex. You can turn auto repair, auto sell junk, auction prices in tooltips, hiding friendly pet, guardian and totem nameplates and the minimap button on or off. Mages also get a **Mage** sub-page to configure portal requests: the alert, auto whisper, auto invite, whispering the requester with Enter, ignoring requests while in a group, the whisper message, the keywords, the request words and the words to ignore. Drag the minimap button to move it around the minimap. The **Reset all settings** button at the bottom of the main page resets everything in Wowex (all options, the Mage page, the minimap button position and the nameplate settings it changed) to the defaults and reloads the UI. It is not available during combat. Scanned auction prices are kept.
