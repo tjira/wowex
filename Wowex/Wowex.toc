@@ -17,4 +17,6 @@ Buy.lua
 Nameplates.lua
 Minimap.lua
 Way.lua
+Requests.lua
 Portal.lua
+Enchant.lua
