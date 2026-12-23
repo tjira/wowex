@@ -31,6 +31,14 @@ function ns.AddPanel(name, build)
     table.insert(ns.panels, { name = name, build = build })
 end
 
+function ns.ReplaceDefault(key, old)
+    ns.OnLoad(function()
+        if WowexDB[key] == old then
+            WowexDB[key] = ns.defaults[key]
+        end
+    end)
+end
+
 local frame = CreateFrame("Frame")
 
 frame:RegisterEvent("ADDON_LOADED")

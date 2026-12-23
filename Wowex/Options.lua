@@ -42,8 +42,6 @@ StaticPopupDialogs["WOWEX_RESET"] = {
 local function CreateBuilder(panel)
     local ui = {}
 
-    panel:Hide()
-
     local y = -16
 
     function ui.Header(text)
@@ -151,11 +149,42 @@ local function CreateBuilder(panel)
         y = y - 40
     end
 
+    function ui.GetHeight()
+        return 16 - y
+    end
+
     return ui
+end
+
+local function CreateScrollPanel(build)
+    local panel = CreateFrame("Frame")
+
+    panel:Hide()
+
+    local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+
+    scroll.scrollBarHideable = true
+
+    scroll:SetPoint("TOPLEFT", 0, -4)
+    scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+
+    local content = CreateFrame("Frame", nil, scroll)
+
+    scroll:SetScrollChild(content)
+
+    local ui = CreateBuilder(content)
+
+    build(ui)
+
+    content:SetSize(560, ui.GetHeight())
+
+    return panel
 end
 
 ns.OnLoad(function()
     local main = CreateFrame("Frame")
+
+    main:Hide()
 
     local ui = CreateBuilder(main)
 
@@ -180,9 +209,7 @@ ns.OnLoad(function()
     Settings.RegisterAddOnCategory(category)
 
     for _, panel in ipairs(ns.panels) do
-        local frame = CreateFrame("Frame")
-
-        panel.build(CreateBuilder(frame))
+        local frame = CreateScrollPanel(panel.build)
 
         Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutSubcategory(category, frame, panel.name))
     end

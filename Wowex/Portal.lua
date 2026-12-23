@@ -37,3 +37,10 @@ ns.AddPanel("Mage", function(ui)
 end)
 
 ns.AddRequestAlert("portal", "Portal")
+
+ns.AddOffer({
+    key     = "portal",
+    name    = "Portal",
+    message = "WTS portals for 1g, whisper me!",
+    channel = "Services",
+})

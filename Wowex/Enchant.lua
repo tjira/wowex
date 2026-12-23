@@ -1,9 +1,5 @@
 local _, ns = ...
 
-local ENCHANTING = 333
-
-local ENCHANTING_SPELLS = { 7411, 7412, 7413, 13920 }
-
 local REQUIRE = "buy,wtb,lf,looking for,need,any,anyone,someone"
 local IGNORE  = "wts,selling,service,services,lfw,lf work,your mats,formula,recipe"
 
@@ -11,27 +7,18 @@ local ENCHANTS = {
     {
         key      = "fieryWeapon",
         name     = "Fiery Weapon",
-        message  = "Hi! Fiery Weapon costs 5g with my materials, sending you an invite.",
+        spellID  = 13898,
+        offer    = "WTS {link} for 3g with my mats, whisper me!",
+        message  = "Hi! Fiery Weapon costs 3g with my materials, sending you an invite.",
         keywords = "fiery weapon,fiery weap,fiery wep,fiery enchant,fiery ench,enchant fiery,enchanter fiery,enchanter for fiery,enchanter with fiery",
     },
 }
 
-local function IsEnchanter()
-    if GetProfessions then
-        local first, second = GetProfessions()
+local function GetEnchantLink(spellID)
+    local GetRecipeLink = C_TradeSkillUI and C_TradeSkillUI.GetRecipeLink
+    local GetLink       = C_Spell and C_Spell.GetSpellLink or GetSpellLink
 
-        return (first  and select(7, GetProfessionInfo(first))  == ENCHANTING)
-            or (second and select(7, GetProfessionInfo(second)) == ENCHANTING)
-            or false
-    end
-
-    for _, spellID in ipairs(ENCHANTING_SPELLS) do
-        if IsPlayerSpell(spellID) then
-            return true
-        end
-    end
-
-    return false
+    return GetRecipeLink and GetRecipeLink(spellID) or GetLink(spellID)
 end
 
 local function AddEnchant(enchant)
@@ -69,9 +56,36 @@ local function AddEnchant(enchant)
         ui.TextBox(key .. "Ignore",   "Ignore Messages Containing (Comma Separated)")
     end)
 
-    ns.AddRequestAlert(key, enchant.name, IsEnchanter)
+    ns.AddRequestAlert(key, enchant.name, ns.IsEnchanter)
+
+    if enchant.offer then
+        ns.AddOffer({
+            key         = key,
+            name        = enchant.name,
+            message     = enchant.offer,
+            channel     = "Trade",
+            isAvailable = ns.IsEnchanter,
+            getLink     = function()
+                return GetEnchantLink(enchant.spellID)
+            end,
+        })
+    end
 end
+
+ns.AddProfessionOffer({
+    key     = "enchanting",
+    name    = "Enchanting",
+    message = "{link} LFW, your mats or mine, whisper me what you need!",
+}, { ns.ENCHANTING })
 
 for _, enchant in ipairs(ENCHANTS) do
     AddEnchant(enchant)
 end
+
+ns.ReplaceDefault("fieryWeaponMessage",      "Hi! Fiery Weapon costs 5g with my materials, sending you an invite.")
+ns.ReplaceDefault("fieryWeaponOfferMessage", "WTS {link} for 5g with my mats, whisper me!")
+
+ns.ReplaceDefault("fieryWeaponMessage",      "Hi! Fiery Weapon costs 2g50s with my materials, sending you an invite.")
+ns.ReplaceDefault("fieryWeaponOfferMessage", "WTS {link} for 2g50s with my mats, whisper me!")
+
+ns.ReplaceDefault("enchantingOfferMessage", "Enchanter LFW, your mats or mine, whisper me what you need!")
