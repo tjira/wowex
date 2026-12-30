@@ -21,5 +21,6 @@ Professions.lua
 Requests.lua
 Offers.lua
 Portal.lua
+Overlay.lua
 Enchant.lua
 Tailoring.lua

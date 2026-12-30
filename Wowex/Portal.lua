@@ -34,6 +34,11 @@ ns.AddPanel("Mage", function(ui)
     ui.TextBox("portalKeywords", "Keywords (Comma Separated)"                  )
     ui.TextBox("portalRequire",  "And Also One of (Comma Separated)"           )
     ui.TextBox("portalIgnore",   "Ignore Messages Containing (Comma Separated)")
+
+    ui.Section("Spell Alerts")
+
+    ui.Checkbox("missileBarrageOverlay", "Show Artwork for Missile Barrage", nil, ns.UpdateOverlays)
+    ui.Checkbox("clearcastingOverlay",   "Show Artwork for Clearcasting",    nil, ns.UpdateOverlays)
 end)
 
 ns.AddRequestAlert("portal", "Portal")
