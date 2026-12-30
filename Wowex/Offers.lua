@@ -1,11 +1,8 @@
 local _, ns = ...
 
 local CLICK_DELAY   =  10
-local MAX_LENGTH    = 255
 local BUTTON_WIDTH  = 210
 local BUTTON_HEIGHT =  24
-
-local ORDER = { "portal", "tailoring", "enchanting", "tailoringEnchanting", "fieryWeapon" }
 
 local CITY_MAPS = {
     [1453] = true,
@@ -39,24 +36,20 @@ local function FindChannel(wanted)
 end
 
 local function GetMessage(offer)
-    local link = offer.getLink and offer.getLink() or offer.name
-
-    return (strtrim(WowexDB[offer.key .. "OfferMessage"]):gsub("{link}", function()
-        return link
-    end))
+    return ns.FillIn(strtrim(WowexDB[offer.key .. "OfferMessage"]), offer.placeholders)
 end
 
 local function SendOffer(offer)
     local message = GetMessage(offer)
 
     if message == "" then
-        ns.Print("The offer message is empty. Set it in the options under Offers.")
+        ns.Print("The offer message is empty. Set it in the options.")
 
         return
     end
 
-    if #message > MAX_LENGTH then
-        ns.Print("The offer message is too long. Shorten it in the options under Offers.")
+    if #message > ns.MAX_MESSAGE_LENGTH then
+        ns.Print("The offer message is too long. Shorten it in the options.")
 
         return
     end
@@ -66,7 +59,7 @@ local function SendOffer(offer)
     local channel = FindChannel(wanted)
 
     if not channel then
-        ns.Print("You are not in the channel \"" .. wanted .. "\" here. Some channels only work in cities. You can change the channel in the options under Offers.")
+        ns.Print("You are not in the channel \"" .. wanted .. "\" here. Some channels only work in cities. You can change the channel in the options.")
 
         return
     end
@@ -74,6 +67,10 @@ local function SendOffer(offer)
     local SendChat = C_ChatInfo.SendChatMessage or SendChatMessage
 
     SendChat(message, "CHANNEL", nil, channel)
+
+    if offer.onSent then
+        offer.onSent()
+    end
 
     offer.button:Disable()
 
@@ -101,7 +98,7 @@ local function ShowTooltip(self)
         GameTooltip:AddLine("Not in channel: " .. wanted, 1, 0.2, 0.2)
     end
 
-    local hint = offer.getHint and WowexDB[offer.key .. "OfferMessage"]:find("{link}", 1, true) and offer.getHint()
+    local hint = offer.getHint and offer.getHint()
 
     if hint then
         GameTooltip:AddLine(hint, 1, 0.8, 0, true)
@@ -139,6 +136,10 @@ local function CreateOfferButton(offer)
 
     button:SetScript("OnClick", function()
         SendOffer(offer)
+
+        if GameTooltip:IsOwned(button) then
+            ShowTooltip(button)
+        end
     end)
 
     button:SetScript("OnEnter", ShowTooltip)
@@ -167,7 +168,7 @@ local function IsInCity()
     return false
 end
 
-local function UpdateBar()
+function ns.UpdateOffers()
     local count = 0
 
     for _, offer in ipairs(offers) do
@@ -189,34 +190,42 @@ local function UpdateBar()
     bar:SetShown(count > 0 and (not WowexDB.offerCitiesOnly or IsInCity()))
 end
 
-local function GetRank(offer)
-    return tIndexOf(ORDER, offer.key) or #ORDER + 1
-end
-
 function ns.AddOffer(offer)
-    ns.defaults[offer.key .. "OfferShown"]   = true
+    ns.defaults[offer.key .. "OfferShown"]   = false
     ns.defaults[offer.key .. "OfferMessage"] = offer.message
     ns.defaults[offer.key .. "OfferChannel"] = offer.channel
 
-    local index = #offers + 1
+    offers[offer.key] = offer
 
-    while index > 1 and GetRank(offers[index - 1]) > GetRank(offer) do
-        index = index - 1
+    table.insert(offers, offer)
+end
+
+function ns.AddOfferOptions(ui, key)
+    local offer = offers[key]
+
+    ui.Category("Offer " .. offer.name)
+
+    ui.Checkbox(offer.key .. "OfferShown", "Show the Button", nil, ns.UpdateOffers)
+
+    for _, option in ipairs(offer.options or {}) do
+        ui.Checkbox(option.key, option.label, nil, ns.UpdateOffers)
     end
 
-    table.insert(offers, index, offer)
+    ui.TextBox(offer.key .. "OfferMessage", offer.label or "Message")
+    ui.TextBox(offer.key .. "OfferChannel", "Channel Name or Number")
 end
 
 ns.AddPanel("Offers", function(ui)
     ui.Header("Offers")
 
-    ui.Checkbox("offerCitiesOnly", "Show the Buttons Only in Cities", nil, UpdateBar)
+    ui.Checkbox("offerCitiesOnly", "Show the Buttons Only in Cities", nil, ns.UpdateOffers)
 
     for _, offer in ipairs(offers) do
-        ui.Checkbox(offer.key .. "OfferShown", "Show the Offer " .. offer.name .. " Button", nil, UpdateBar)
-
-        ui.TextBox(offer.key .. "OfferMessage", offer.getLink and "Message ({link} Is Replaced with the Link)" or "Message")
-        ui.TextBox(offer.key .. "OfferChannel", "Channel Name or Number")
+        if offer.page then
+            ui.Section("Offer " .. offer.name .. " Is on the " .. offer.page .. " Page")
+        else
+            ns.AddOfferOptions(ui, offer.key)
+        end
     end
 end)
 
@@ -239,20 +248,21 @@ ns.OnLoad(function()
         CreateOfferButton(offer)
     end
 
-    UpdateBar()
+    ns.UpdateOffers()
 
     bar:RegisterEvent("PLAYER_ENTERING_WORLD")
     bar:RegisterEvent("SKILL_LINES_CHANGED"  )
+    bar:RegisterEvent("SPELLS_CHANGED"       )
 
     bar:RegisterEvent("ZONE_CHANGED"         )
     bar:RegisterEvent("ZONE_CHANGED_INDOORS" )
     bar:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 
     bar:SetScript("OnEvent", function(_, event)
-        UpdateBar()
+        ns.UpdateOffers()
 
         if event == "PLAYER_ENTERING_WORLD" then
-            C_Timer.After(1, UpdateBar)
+            C_Timer.After(1, ns.UpdateOffers)
         end
     end)
 end)

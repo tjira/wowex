@@ -20,7 +20,7 @@ Way.lua
 Professions.lua
 Requests.lua
 Offers.lua
+Services.lua
 Portal.lua
 Overlay.lua
-Enchant.lua
-Tailoring.lua
+PricedCrafts.lua

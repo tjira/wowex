@@ -31,12 +31,14 @@ function ns.AddPanel(name, build)
     table.insert(ns.panels, { name = name, build = build })
 end
 
-function ns.ReplaceDefault(key, old)
-    ns.OnLoad(function()
-        if WowexDB[key] == old then
-            WowexDB[key] = ns.defaults[key]
-        end
-    end)
+ns.MAX_MESSAGE_LENGTH = 255
+
+function ns.FillIn(text, placeholders)
+    return (text:gsub("{(%a+)}", function(name)
+        local getValue = placeholders and placeholders[name]
+
+        return getValue and getValue()
+    end))
 end
 
 local frame = CreateFrame("Frame")

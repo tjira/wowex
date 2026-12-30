@@ -36,6 +36,24 @@ local function GetOpenProfession()
     end
 end
 
+function ns.KnowsRecipe(recipeID)
+    if IsPlayerSpell(recipeID) then
+        return true
+    end
+
+    local character = WowexPrices.recipes[UnitGUID("player")]
+
+    for _, profession in pairs(character and character.professions or {}) do
+        for _, recipe in ipairs(profession.list) do
+            if recipe.id == recipeID then
+                return recipe.learned == true
+            end
+        end
+    end
+
+    return false
+end
+
 local function ReadRecipe(recipeID)
     local info = C_TradeSkillUI.GetRecipeInfo(recipeID)
 
@@ -108,6 +126,8 @@ local function CaptureRecipes()
     WowexPrices.recipes[guid] = character
 
     ns.RefreshCrafting()
+
+    ns.UpdateOffers()
 end
 
 local function ScheduleCapture()

@@ -54,6 +54,24 @@ local function CreateBuilder(panel)
         y = y - 32
     end
 
+    function ui.Category(text)
+        local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+
+        title:SetPoint("TOPLEFT", 16, y - 20)
+
+        title:SetText(text)
+
+        local line = panel:CreateTexture(nil, "ARTWORK")
+
+        line:SetPoint("TOPLEFT", 16, y - 42)
+
+        line:SetSize(520, 1)
+
+        line:SetColorTexture(1, 1, 1, 0.25)
+
+        y = y - 46
+    end
+
     function ui.Section(text)
         local section = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 

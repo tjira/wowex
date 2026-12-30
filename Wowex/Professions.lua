@@ -2,11 +2,22 @@ local _, ns = ...
 
 local CAPTURE_DELAY = 0.5
 
-local TAILORING  = { skillLine = 197, name = "Tailoring",  spells = { 3908, 3909, 3910, 12180 } }
-local ENCHANTING = { skillLine = 333, name = "Enchanting", spells = { 7411, 7412, 7413, 13920 } }
+local TAILORING      = { skillLine = 197, name = "Tailoring",      spells = { 3908, 3909, 3910, 12180 } }
+local ENCHANTING     = { skillLine = 333, name = "Enchanting",     spells = { 7411, 7412, 7413, 13920 } }
+local ALCHEMY        = { skillLine = 171, name = "Alchemy",        spells = { 2259, 3101, 3464, 11611 } }
+local BLACKSMITHING  = { skillLine = 164, name = "Blacksmithing",  spells = { 2018, 3100, 3538,  9785 } }
+local ENGINEERING    = { skillLine = 202, name = "Engineering",    spells = { 4036, 4037, 4038, 12656 } }
+local LEATHERWORKING = { skillLine = 165, name = "Leatherworking", spells = { 2108, 3104, 3811, 10662 } }
 
-ns.TAILORING  = TAILORING
-ns.ENCHANTING = ENCHANTING
+ns.professions = { TAILORING, ENCHANTING, ALCHEMY, BLACKSMITHING, ENGINEERING, LEATHERWORKING }
+
+function ns.GetProfession(name)
+    for _, profession in ipairs(ns.professions) do
+        if profession.name == name then
+            return profession
+        end
+    end
+end
 
 local function FindProfession(profession)
     for _, index in pairs({ GetProfessions() }) do
@@ -18,7 +29,7 @@ local function FindProfession(profession)
     end
 end
 
-local function HasProfession(profession)
+function ns.HasProfession(profession)
     if GetProfessions then
         return FindProfession(profession) ~= nil
     end
@@ -30,14 +41,6 @@ local function HasProfession(profession)
     end
 
     return false
-end
-
-function ns.IsTailor()
-    return HasProfession(TAILORING)
-end
-
-function ns.IsEnchanter()
-    return HasProfession(ENCHANTING)
 end
 
 local function IsLinkOf(link, profession)
@@ -71,7 +74,7 @@ local function SaveOpenLink()
 
     local guid = UnitGUID("player")
 
-    for _, profession in ipairs({ TAILORING, ENCHANTING }) do
+    for _, profession in ipairs(ns.professions) do
         if IsLinkOf(link, profession) and link:find(guid, 1, true) then
             WowexDB.professionLinks[guid] = WowexDB.professionLinks[guid] or {}
 
@@ -95,37 +98,3 @@ ns.OnLoad(function()
         C_Timer.After(CAPTURE_DELAY, SaveOpenLink)
     end)
 end)
-
-function ns.AddProfessionOffer(offer, professions)
-    offer.channel = "Trade"
-
-    offer.isAvailable = function()
-        for _, profession in ipairs(professions) do
-            if not HasProfession(profession) then
-                return false
-            end
-        end
-
-        return true
-    end
-
-    offer.getLink = function()
-        local links = {}
-
-        for _, profession in ipairs(professions) do
-            table.insert(links, ns.GetProfessionLink(profession) or profession.name)
-        end
-
-        return table.concat(links, " and ")
-    end
-
-    offer.getHint = function()
-        for _, profession in ipairs(professions) do
-            if not ns.GetProfessionLink(profession) then
-                return "Open your " .. profession.name .. " window once to add its link."
-            end
-        end
-    end
-
-    ns.AddOffer(offer)
-end

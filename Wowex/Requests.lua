@@ -4,6 +4,12 @@ local COOLDOWN = 60
 
 local DISPLAY_TIME = 120
 
+ns.defaults.requestsAlert   =  true
+ns.defaults.requestsWhisper = false
+ns.defaults.requestsInvite  = false
+ns.defaults.requestsReply   =  true
+ns.defaults.requestsSolo    =  true
+
 local display = CreateFrame("Button", nil, UIParent)
 
 display:SetPoint("TOP", 0, -120)
@@ -81,13 +87,21 @@ local function ContainsAny(text, list)
     return false
 end
 
-local function IsRequest(key, text)
+local function FindTarget(group, targets, text)
     text = text:lower()
 
-    return ContainsAny(text, WowexDB[key .. "Keywords"]) and ContainsAny(text, WowexDB[key .. "Require"]) and not ContainsAny(text, WowexDB[key .. "Ignore"])
+    if not ContainsAny(text, WowexDB[group .. "Require"]) or ContainsAny(text, WowexDB[group .. "Ignore"]) then
+        return
+    end
+
+    for _, target in ipairs(targets) do
+        if ContainsAny(text, WowexDB[target.key .. "Keywords"]) and (not target.isAvailable or target.isAvailable()) then
+            return target
+        end
+    end
 end
 
-function ns.AddRequestAlert(key, title, isAvailable)
+function ns.AddRequestAlert(group, targets)
     local lastSeen = {}
 
     local frame = CreateFrame("Frame")
@@ -104,50 +118,66 @@ function ns.AddRequestAlert(key, title, isAvailable)
 
         local name = Ambiguate(sender, "none")
 
-        if name == UnitName("player") or not IsRequest(key, text) then
+        if name == UnitName("player") then
             return
         end
 
-        if isAvailable and not isAvailable() then
+        local target = FindTarget(group, targets, text)
+
+        if not target then
             return
         end
 
-        if WowexDB[key .. "Solo"] and IsInGroup() then
+        if WowexDB.requestsSolo and IsInGroup() then
             return
         end
 
-        if lastSeen[sender] and GetTime() - lastSeen[sender] < COOLDOWN then
+        local seenKey = target.key .. ":" .. sender
+
+        if lastSeen[seenKey] and GetTime() - lastSeen[seenKey] < COOLDOWN then
             return
         end
 
-        lastSeen[sender] = GetTime()
+        lastSeen[seenKey] = GetTime()
 
-        if WowexDB[key .. "Invite"] then
+        if WowexDB.requestsInvite then
             C_PartyInfo.InviteUnit(sender)
         end
 
-        if WowexDB[key .. "Reply"] then
+        if WowexDB.requestsReply then
             SetReplyTarget(sender)
         end
 
-        if WowexDB[key .. "Alert"] then
+        if WowexDB.requestsAlert then
             PlaySound(SOUNDKIT.RAID_WARNING, "Master")
 
             FlashClientIcon()
 
-            RaidNotice_AddMessage(RaidWarningFrame, title .. " Request from " .. name, ChatTypeInfo["RAID_WARNING"])
+            RaidNotice_AddMessage(RaidWarningFrame, target.title .. " Request from " .. name, ChatTypeInfo["RAID_WARNING"])
 
             ShowRequest(name, text)
 
-            ns.Print(title .. " request from " .. name .. ": " .. text)
+            ns.Print(target.title .. " request from " .. name .. ": " .. text)
         end
 
-        local message = WowexDB[key .. "Message"]
+        local message = ns.FillIn(WowexDB[target.key .. "Message"], target.placeholders)
 
-        if WowexDB[key .. "Whisper"] and message ~= "" then
+        if WowexDB.requestsWhisper and message ~= "" then
             local SendChat = C_ChatInfo.SendChatMessage or SendChatMessage
 
             SendChat(message, "WHISPER", nil, sender)
         end
     end)
 end
+
+ns.AddPanel("Requests", function(ui)
+    ui.Header("Requests")
+
+    ui.Section("When Someone Asks for a Portal or a Priced Craft")
+
+    ui.Checkbox("requestsAlert",   "Alert Me"                               )
+    ui.Checkbox("requestsWhisper", "Auto Whisper the Message of the Service")
+    ui.Checkbox("requestsInvite",  "Auto Invite"                            )
+    ui.Checkbox("requestsReply",   "Press Enter to Whisper the Requester"   )
+    ui.Checkbox("requestsSolo",    "Ignore Requests While I'm in a Group"   )
+end)
